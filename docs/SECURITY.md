@@ -2,28 +2,20 @@
 
 ## Threat model
 
-The Hex package `trysac_analytics_tracking_plan` is a pure library without I/O. The main risks are:
+The Hex package `trysac_analytics_tracking_plan` is a pure library. The CLI reads a plan file and a source directory, and writes only to standard output and standard error. It never executes the analysed code, makes no network calls and reads no environment variables.
 
-- **Supply chain**: a compromised package or CI action. Mitigation: standard library only, every
-  package pinned by the committed `mix.lock` (with its checksums, fetched with
-  `mix deps.get --check-locked`), `mix hex.audit` (retired releases), `mix deps.audit` (the
-  Elixir security advisories) and OSV-Scanner over `mix.lock` in the gates, Dependabot weekly
-  updates, actions pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files and Hex API keys are never committed.
-- **Insecure code**: code evaluation (`Code.eval_string`), shell command lines (`:os.cmd`,
-  `System.shell`), unsafe deserialization (`:erlang.binary_to_term` without `:safe`), atoms
-  created from input (`String.to_atom`), functions chosen by input (`apply/3`), disabled TLS
-  verification (`:verify_none`). Mitigation: Credo's Warning checks in the lint gate, Dialyzer,
-  and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the
-  code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input with guards
-  and pattern matching and raise explicit, documented errors; never turn input into atoms or
-  code.
+Defended:
 
-## Publishing
+- **Untrusted plan and source input**: plan files and source files larger than 1,000,000 bytes are rejected (`plan_too_large`, `file_too_large`); malformed plans return `invalid_plan`; the YAML subset is parsed by hand, with no evaluation.
+- **Code execution**: analysed code is treated as inert text; the scanner matches patterns and never evaluates, compiles or loads it.
+- **Atom exhaustion**: input strings are not converted to atoms.
+- **Vendored folders**: `node_modules` is skipped during scanning.
 
-Releases are git tags; publishing on Hex needs an account, whose API key is never stored in the
-repository.
+Not defended:
+
+- **Accuracy of detection**: call detection is a line and parenthesis based heuristic; calls split across unusual layouts, dynamic event names and aliased functions may be missed or misread.
+- **Personal data**: R06 uses a name heuristic; it does not prove that a property holds personal data, and consent or legal compliance is out of scope.
+- **Supply chain**: the package uses the standard library only; the factory gates run `mix hex.audit`, `mix deps.audit` and OSV-Scanner over `mix.lock`, and gitleaks scans for committed secrets.
+- **Large directories**: no total size limit applies to a source tree, only to each file.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).

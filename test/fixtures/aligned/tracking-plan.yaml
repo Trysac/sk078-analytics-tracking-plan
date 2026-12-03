@@ -1,0 +1,16 @@
+# Inert sample plan, data only, never executed.
+version: 1
+convention: object_action
+events:
+  - name: sign_up
+    owner: growth
+    properties:
+      - name: plan
+        type: string
+        required: true
+      - name: seats
+        type: number
+      - name: email
+        type: string
+        pii: true
+  - name: page_view

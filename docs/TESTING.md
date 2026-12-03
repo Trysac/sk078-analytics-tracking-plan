@@ -4,36 +4,27 @@
 
 ```sh
 mix test                    # tests, doctests and property tests
-elixir scripts/check.exs    # every gate, as CI and the factory run it
+elixir scripts/check.exs    # every gate
 ```
 
 ## Policy
 
-- Line coverage of `lib/` (measured by `mix test --cover`) must stay at or above 80 %; the gate
-  fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, raised
-  exceptions (`assert_raise` with the message) and returned error tuples.
-- Property tests (`use ExUnitProperties`, `check all`) state invariants such as idempotence or
-  round trips over generated inputs. The seed is ExUnit's, printed by every run, so
-  `mix test --seed <n>` repeats a failing run exactly.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on order (ExUnit runs them in
-  random order); use `async: true` unless a test touches global state.
+- Every rule has at least one positive and one negative case, in unit tests and in end-to-end CLI tests.
+- Tests assert returned values, raised exceptions and returned error tuples.
+- Property tests use StreamData; `mix test --seed <n>` repeats a run exactly.
+- Tests are deterministic and use `async: true` unless they touch the file system through `@moduletag :tmp_dir`.
 
-## Tiers
+## Test files
 
-- Local tier (every gate run, coverage measured here): unit, doc and property tests, plus
-  conformance on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the test module with
-  `@moduletag :conformance` (or a test with `@tag :conformance`); the tests gate runs
-  `mix test --exclude conformance` unless `scripts/check.exs` runs with `FABRICA_CI=1`, while
-  Credo and Dialyzer always check it. The CI `conformance` job sets `FABRICA_CI=1` and runs the
-  full suite. Tools are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify
-  every download against a pinned SHA-256); a tagged test fails with a clear `flunk` message when
-  its tool is missing.
+- `test/trysac/analytics_tracking_plan/audit_test.exs`: rules R01 to R06 and finding order and deduplication.
+- `test/trysac/analytics_tracking_plan/cli_test.exs`: exit codes 0, 1 and 2, JSON and Markdown output, byte-identical output across runs, `init` output validating.
+- `test/trysac/analytics_tracking_plan/plan_test.exs`: template parsing, comments and CRLF handling, malformed plans, size limit, `validate/1`, `load/1`, naming convention.
+- `test/trysac/analytics_tracking_plan/scanner_test.exs`: call extraction, typed properties, multi-line calls, look-alikes, `scan_dir/1` ordering and skipped folders, scanner errors.
+- `test/trysac/analytics_tracking_plan/scanner_properties_test.exs`: property tests for the scanner.
+- `test/trysac/analytics_tracking_plan/text_test.exs` and `text_properties_test.exs`: normalization, blank input, idempotence and invariants.
+- `test/trysac/analytics_tracking_plan/docs_test.exs`: checks the README sections and the presence of the Lite skill and documentation files.
+- `test/fixtures/aligned/`: an aligned plan and source sample, inert data.
 
 ## Layout
 
-Tests live in `test/`, mirroring `lib/` (`test/trysac/analytics_tracking_plan/*_test.exs`), one
-`ExUnit.Case` module each. Fixtures and golden files go in `test/fixtures/` (read them with
-`Path.join([__DIR__, "..", "..", "fixtures", ...])` relative to the test file).
+Tests live in `test/`, mirroring `lib/`. Fixtures go in `test/fixtures/`.
