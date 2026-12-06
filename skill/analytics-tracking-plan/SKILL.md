@@ -1,6 +1,8 @@
 ---
 name: analytics-tracking-plan
 description: "Create a product analytics tracking plan (events, properties, naming convention) and audit source code against it: unknown events, naming drift, missing or mistyped properties. Use when defining product analytics events or auditing tracking calls in code."
+metadata:
+  version: "1.0.0"
 ---
 
 # Analytics tracking plan (Lite)
@@ -10,6 +12,14 @@ description: "Create a product analytics tracking plan (events, properties, nami
 - The user asks to define events, a tracking plan or an event naming convention.
 - Code contains `track()` or `capture()` calls with inconsistent names (SignUp, sign_up, signup).
 - Dashboards show duplicated events.
+
+## When NOT to use
+
+- Personal data sent in event properties: review the logging and consent side with dpia-privacy-by-design.
+- Configuring an analytics vendor or dashboards: the skill writes the plan and audits code, not vendor settings.
+- Validating events that already reached the warehouse: the audit reads source code; check stored data with your analytics tool.
+- dbt models built on the events: use dbt-sql-model-review.
+- Turning a PRD into testable stories: use prd-acceptance-criteria-verifiable.
 
 ## Agent flow
 
